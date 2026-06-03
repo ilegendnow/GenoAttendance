@@ -1,0 +1,2502 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Geno Attendance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dexie/3.2.4/dexie.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+
+<style>
+:root {
+  --primary: #6C63FF;
+  --primary-dark: #5A52D5;
+  --primary-light: #8B85FF;
+  --accent: #FF6584;
+  --success: #2ECC71;
+  --warning: #F39C12;
+  --danger: #E74C3C;
+  --info: #3498DB;
+  --sidebar-w: 260px;
+  --sidebar-bg: #0F0E17;
+  --topbar-h: 60px;
+  --card-bg: #1A1A2E;
+  --card-border: rgba(108,99,255,0.15);
+  --text-main: #E8E8F0;
+  --text-muted: #9090B0;
+  --body-bg: #0D0C16;
+  --input-bg: #1E1E35;
+  --input-border: rgba(108,99,255,0.3);
+  --shadow: 0 8px 32px rgba(0,0,0,0.4);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --transition: 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+
+[data-theme="light"] {
+  --sidebar-bg: #1A1A2E;
+  --card-bg: #FFFFFF;
+  --card-border: rgba(108,99,255,0.12);
+  --text-main: #1A1A2E;
+  --text-muted: #6B6B8A;
+  --body-bg: #F0F0F8;
+  --input-bg: #F8F8FF;
+  --input-border: rgba(108,99,255,0.25);
+  --shadow: 0 8px 32px rgba(108,99,255,0.1);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'Cairo', sans-serif;
+  background: var(--body-bg);
+  color: var(--text-main);
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background var(--transition), color var(--transition);
+}
+
+/* ============ SIDEBAR ============ */
+.sidebar {
+  position: fixed;
+  right: 0; top: 0;
+  width: var(--sidebar-w);
+  height: 100vh;
+  background: var(--sidebar-bg);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  transition: transform var(--transition);
+  border-left: 1px solid rgba(108,99,255,0.15);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.sidebar-brand {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid rgba(108,99,255,0.15);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-icon {
+  width: 42px; height: 42px;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; color: white;
+  flex-shrink: 0;
+  box-shadow: 0 4px 15px rgba(108,99,255,0.4);
+}
+
+.brand-text h5 { font-size: 16px; font-weight: 800; color: white; margin: 0; }
+.brand-text small { font-size: 11px; color: var(--text-muted); }
+
+.sidebar-nav { flex: 1; padding: 16px 12px; }
+
+.nav-section-title {
+  font-size: 10px; font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  padding: 12px 10px 6px;
+  margin-top: 8px;
+}
+
+.nav-item-btn {
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all var(--transition);
+  font-size: 14px; font-weight: 500;
+  margin-bottom: 2px;
+  border: none; background: none; width: 100%; text-align: right;
+  position: relative;
+}
+
+.nav-item-btn:hover {
+  background: rgba(108,99,255,0.1);
+  color: var(--primary-light);
+}
+
+.nav-item-btn.active {
+  background: linear-gradient(135deg, rgba(108,99,255,0.2), rgba(255,101,132,0.1));
+  color: white;
+  font-weight: 600;
+}
+
+.nav-item-btn.active::before {
+  content: '';
+  position: absolute;
+  right: 0; top: 20%; bottom: 20%;
+  width: 3px;
+  background: linear-gradient(to bottom, var(--primary), var(--accent));
+  border-radius: 2px 0 0 2px;
+}
+
+.nav-item-btn i { width: 20px; text-align: center; font-size: 16px; flex-shrink: 0; }
+
+.nav-badge {
+  margin-right: auto;
+  background: var(--primary);
+  color: white;
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 20px;
+  font-weight: 700;
+}
+
+.sidebar-footer {
+  padding: 16px 12px;
+  border-top: 1px solid rgba(108,99,255,0.15);
+}
+
+/* ============ TOPBAR ============ */
+.topbar {
+  position: fixed;
+  right: var(--sidebar-w); left: 0; top: 0;
+  height: var(--topbar-h);
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--card-border);
+  z-index: 900;
+  display: flex; align-items: center;
+  padding: 0 24px;
+  gap: 16px;
+  transition: right var(--transition), background var(--transition);
+}
+
+.topbar-title { font-size: 18px; font-weight: 700; flex: 1; }
+.topbar-subtitle { font-size: 12px; color: var(--text-muted); font-weight: 400; }
+
+.topbar-actions { display: flex; align-items: center; gap: 10px; }
+
+.icon-btn {
+  width: 38px; height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--card-border);
+  background: var(--body-bg);
+  color: var(--text-muted);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  transition: all var(--transition);
+  font-size: 15px;
+}
+
+.icon-btn:hover { color: var(--primary); border-color: var(--primary); background: rgba(108,99,255,0.1); }
+
+/* ============ MAIN CONTENT ============ */
+.main-content {
+  margin-right: var(--sidebar-w);
+  margin-top: var(--topbar-h);
+  padding: 28px 24px;
+  min-height: calc(100vh - var(--topbar-h));
+  transition: margin-right var(--transition);
+}
+
+/* ============ SECTIONS ============ */
+.section { display: none; }
+.section.active { display: block; animation: fadeIn 0.35s ease; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ============ CARDS ============ */
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transition: background var(--transition), border-color var(--transition);
+}
+
+.card-header-custom {
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--card-border);
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px;
+}
+
+.card-title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+.card-title i { color: var(--primary); }
+
+.card-body-custom { padding: 20px 24px; }
+
+/* ============ STAT CARDS ============ */
+.stat-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 22px;
+  position: relative;
+  overflow: hidden;
+  cursor: default;
+  transition: all var(--transition);
+}
+
+.stat-card::after {
+  content: '';
+  position: absolute;
+  top: -30%; right: -10%;
+  width: 100px; height: 100px;
+  border-radius: 50%;
+  opacity: 0.08;
+}
+
+.stat-card-1::after { background: var(--primary); }
+.stat-card-2::after { background: var(--success); }
+.stat-card-3::after { background: var(--warning); }
+.stat-card-4::after { background: var(--accent); }
+
+.stat-card:hover { transform: translateY(-3px); border-color: var(--primary); box-shadow: 0 12px 40px rgba(108,99,255,0.2); }
+
+.stat-icon {
+  width: 52px; height: 52px;
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; color: white; margin-bottom: 16px;
+}
+
+.si-1 { background: linear-gradient(135deg, #6C63FF, #8B85FF); }
+.si-2 { background: linear-gradient(135deg, #2ECC71, #27AE60); }
+.si-3 { background: linear-gradient(135deg, #F39C12, #E67E22); }
+.si-4 { background: linear-gradient(135deg, #FF6584, #E91E63); }
+
+.stat-value { font-size: 32px; font-weight: 800; line-height: 1; margin-bottom: 6px; }
+.stat-label { font-size: 13px; color: var(--text-muted); font-weight: 500; }
+.stat-trend { font-size: 12px; margin-top: 8px; }
+.trend-up { color: var(--success); }
+.trend-neutral { color: var(--text-muted); }
+
+/* ============ FORMS ============ */
+.form-label { font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; }
+
+.form-control, .form-select {
+  background: var(--input-bg);
+  border: 1.5px solid var(--input-border);
+  color: var(--text-main);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-family: 'Cairo', sans-serif;
+  font-size: 14px;
+  transition: all var(--transition);
+}
+
+.form-control:focus, .form-select:focus {
+  background: var(--input-bg);
+  border-color: var(--primary);
+  color: var(--text-main);
+  box-shadow: 0 0 0 4px rgba(108,99,255,0.12);
+}
+
+.form-control::placeholder { color: var(--text-muted); }
+.form-select option { background: var(--card-bg); color: var(--text-main); }
+
+textarea.form-control { resize: vertical; min-height: 90px; }
+
+/* ============ BUTTONS ============ */
+.btn {
+  font-family: 'Cairo', sans-serif;
+  font-weight: 600;
+  border-radius: 10px;
+  transition: all var(--transition);
+  font-size: 14px;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  border: none; color: white;
+  box-shadow: 0 4px 15px rgba(108,99,255,0.3);
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(108,99,255,0.45); background: linear-gradient(135deg, var(--primary-light), var(--primary)); }
+
+.btn-success { background: linear-gradient(135deg, #2ECC71, #27AE60); border: none; box-shadow: 0 4px 15px rgba(46,204,113,0.3); }
+.btn-danger { background: linear-gradient(135deg, #E74C3C, #C0392B); border: none; }
+.btn-warning { background: linear-gradient(135deg, #F39C12, #E67E22); border: none; color: white; }
+.btn-info { background: linear-gradient(135deg, #3498DB, #2980B9); border: none; color: white; }
+
+.btn-outline-primary { border: 1.5px solid var(--primary); color: var(--primary); background: transparent; }
+.btn-outline-primary:hover { background: rgba(108,99,255,0.1); color: var(--primary-light); }
+
+.btn-ghost { background: var(--input-bg); border: 1px solid var(--card-border); color: var(--text-main); }
+.btn-ghost:hover { background: rgba(108,99,255,0.1); color: var(--primary); border-color: var(--primary); }
+
+.btn-icon { width: 36px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; }
+
+/* ============ TABLE ============ */
+.table-wrapper {
+  overflow-x: auto;
+  border-radius: var(--radius);
+  border: 1px solid var(--card-border);
+}
+
+.table {
+  margin-bottom: 0;
+  color: var(--text-main);
+  font-size: 13.5px;
+}
+
+.table thead th {
+  background: rgba(108,99,255,0.1);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--card-border);
+  border-top: none;
+  white-space: nowrap;
+}
+
+.table tbody td {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--card-border);
+  vertical-align: middle;
+}
+
+.table tbody tr { transition: background var(--transition); }
+.table tbody tr:hover { background: rgba(108,99,255,0.05); }
+.table tbody tr:last-child td { border-bottom: none; }
+
+/* ============ BADGE ============ */
+.badge-custom {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.badge-primary { background: rgba(108,99,255,0.2); color: var(--primary-light); }
+.badge-success { background: rgba(46,204,113,0.2); color: #2ECC71; }
+.badge-warning { background: rgba(243,156,18,0.2); color: #F39C12; }
+.badge-danger { background: rgba(231,76,60,0.2); color: #E74C3C; }
+
+/* ============ STUDENT CARD ============ */
+.student-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 20px;
+  transition: all var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+
+.student-card::before {
+  content: '';
+  position: absolute;
+  top: 0; right: 0; left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+}
+
+.student-card:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(108,99,255,0.2); }
+
+.student-avatar {
+  width: 50px; height: 50px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; color: white; font-weight: 700;
+  flex-shrink: 0;
+}
+
+.student-id-badge {
+  background: rgba(108,99,255,0.15);
+  color: var(--primary-light);
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: monospace;
+}
+
+/* ============ SCANNER ============ */
+#scanner-container {
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 2px dashed var(--primary);
+  background: #000;
+  min-height: 300px;
+  position: relative;
+}
+
+.scanner-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.scan-frame {
+  width: 200px; height: 200px;
+  border: 2px solid var(--primary);
+  border-radius: 16px;
+  position: relative;
+  animation: scanPulse 2s ease infinite;
+}
+
+.scan-frame::before, .scan-frame::after {
+  content: '';
+  position: absolute;
+  width: 30px; height: 30px;
+  border-color: var(--accent);
+  border-style: solid;
+}
+.scan-frame::before { top: -3px; right: -3px; border-width: 3px 3px 0 0; border-radius: 0 8px 0 0; }
+.scan-frame::after { bottom: -3px; left: -3px; border-width: 0 0 3px 3px; border-radius: 0 0 8px 0; }
+
+@keyframes scanPulse {
+  0%, 100% { box-shadow: 0 0 0 rgba(108,99,255,0.4); }
+  50% { box-shadow: 0 0 20px rgba(108,99,255,0.6); }
+}
+
+.scan-line {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: scanLine 2s ease infinite;
+}
+
+@keyframes scanLine {
+  0% { top: 0; }
+  100% { top: 100%; }
+}
+
+/* ============ SUCCESS MODAL ============ */
+.success-modal-content {
+  text-align: center;
+  padding: 30px 20px;
+}
+
+.success-icon {
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--success), #27AE60);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 36px; color: white;
+  margin: 0 auto 20px;
+  animation: popIn 0.5s cubic-bezier(0.68,-0.55,0.27,1.55);
+}
+
+@keyframes popIn {
+  from { transform: scale(0); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* ============ QR MODAL ============ */
+.qr-display {
+  background: white;
+  padding: 20px;
+  border-radius: var(--radius);
+  display: inline-block;
+}
+
+/* ============ TOAST ============ */
+.toast-container-custom {
+  position: fixed;
+  bottom: 24px;
+  left: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.toast-item {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  padding: 14px 18px;
+  display: flex; align-items: center; gap: 12px;
+  box-shadow: var(--shadow);
+  font-size: 14px;
+  animation: slideInToast 0.3s ease;
+  min-width: 280px;
+  max-width: 360px;
+  pointer-events: all;
+}
+
+@keyframes slideInToast {
+  from { transform: translateX(-100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.toast-item.fade-out { animation: slideOutToast 0.3s ease forwards; }
+@keyframes slideOutToast {
+  to { transform: translateX(-100%); opacity: 0; }
+}
+
+/* ============ LOADING ============ */
+.loading-spinner {
+  display: inline-block;
+  width: 20px; height: 20px;
+  border: 2px solid rgba(108,99,255,0.3);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ============ SEARCH BAR ============ */
+.search-bar {
+  position: relative;
+  flex: 1;
+  min-width: 200px;
+}
+.search-bar i {
+  position: absolute;
+  right: 12px; top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.search-bar input { padding-right: 38px; }
+
+/* ============ EMPTY STATE ============ */
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-muted);
+}
+
+.empty-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.4;
+}
+
+/* ============ PRINT STYLES ============ */
+@media print {
+  .sidebar, .topbar, .no-print { display: none !important; }
+  .main-content { margin: 0 !important; padding: 0 !important; }
+  body { background: white; color: black; }
+  .card { box-shadow: none; border: 1px solid #ddd; }
+}
+
+/* ============ MOBILE ============ */
+@media (max-width: 768px) {
+  :root { --sidebar-w: 0px; }
+  .sidebar { transform: translateX(100%); width: 260px; }
+  .sidebar.open { transform: translateX(0); }
+  .topbar { right: 0; }
+  .main-content { margin-right: 0; padding: 16px 12px; }
+  .topbar-title { font-size: 15px; }
+  .stat-value { font-size: 26px; }
+  .overlay-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 999; }
+  .overlay-bg.show { display: block; }
+}
+
+/* ============ MISC ============ */
+.divider { height: 1px; background: var(--card-border); margin: 16px 0; }
+.text-primary-custom { color: var(--primary); }
+.text-gradient { background: linear-gradient(135deg, var(--primary), var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+
+.modal-content {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  color: var(--text-main);
+  border-radius: var(--radius);
+}
+.modal-header, .modal-footer { border-color: var(--card-border); }
+.modal-header .btn-close { filter: invert(1) opacity(0.7); }
+
+.course-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px;
+  background: rgba(108,99,255,0.15);
+  color: var(--primary-light);
+  border-radius: 20px;
+  font-size: 12px; font-weight: 600;
+  margin: 2px;
+}
+
+.page-header {
+  margin-bottom: 28px;
+}
+.page-header h2 { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+.page-header p { color: var(--text-muted); font-size: 14px; }
+
+.filter-bar {
+  display: flex; flex-wrap: wrap; gap: 10px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.chart-container { position: relative; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(108,99,255,0.3); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(108,99,255,0.5); }
+
+/* multi select courses */
+select[multiple] { height: 120px; }
+
+.attendance-row-today { background: rgba(46,204,113,0.05) !important; }
+
+/* progress bar */
+.progress { background: var(--input-bg); border-radius: 10px; height: 8px; }
+.progress-bar { background: linear-gradient(90deg, var(--primary), var(--accent)); border-radius: 10px; }
+
+/* Activity log */
+.activity-item {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--card-border);
+}
+.activity-item:last-child { border-bottom: none; }
+
+.activity-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--primary);
+  flex-shrink: 0; margin-top: 5px;
+}
+
+.activity-dot.success { background: var(--success); }
+.activity-dot.warning { background: var(--warning); }
+
+#html5-qrcode-button-camera-permission,
+#html5-qrcode-button-camera-stop,
+#html5-qrcode-anchor-scan-type-change {
+  display: none !important;
+}
+</style>
+</head>
+<body>
+<!-- Overlay for mobile -->
+<div class="overlay-bg" id="overlayBg" onclick="closeSidebar()"></div>
+
+<!-- ============ SIDEBAR ============ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon"><i class="fas fa-qrcode"></i></div>
+    <div class="brand-text">
+      <h5>Geno Attendance</h5>
+      <small>نظام إدارة الحضور</small>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-title">الرئيسية</div>
+    <button class="nav-item-btn active" onclick="showSection('dashboard')">
+      <i class="fas fa-home"></i>
+      <span>لوحة التحكم</span>
+    </button>
+
+    <div class="nav-section-title">إدارة</div>
+    <button class="nav-item-btn" onclick="showSection('courses')">
+      <i class="fas fa-book-open"></i>
+      <span>الدورات</span>
+    </button>
+    <button class="nav-item-btn" onclick="showSection('students')">
+      <i class="fas fa-users"></i>
+      <span>الطلاب</span>
+    </button>
+    <button class="nav-item-btn" onclick="showSection('scanner')">
+      <i class="fas fa-camera"></i>
+      <span>مسح QR</span>
+      <span class="nav-badge">LIVE</span>
+    </button>
+
+    <div class="nav-section-title">السجلات</div>
+    <button class="nav-item-btn" onclick="showSection('attendance')">
+      <i class="fas fa-calendar-check"></i>
+      <span>سجل الحضور</span>
+    </button>
+    <button class="nav-item-btn" onclick="showSection('reports')">
+      <i class="fas fa-chart-bar"></i>
+      <span>التقارير</span>
+    </button>
+
+    <div class="nav-section-title">النظام</div>
+    <button class="nav-item-btn" onclick="showSection('backup')">
+      <i class="fas fa-database"></i>
+      <span>النسخ الاحتياطي</span>
+    </button>
+  </nav>
+
+  <div class="sidebar-footer">
+    <button class="nav-item-btn" onclick="toggleTheme()">
+      <i class="fas fa-moon" id="themeIcon"></i>
+      <span id="themeText">الوضع الليلي</span>
+    </button>
+  </div>
+</aside>
+
+<!-- ============ TOPBAR ============ -->
+<header class="topbar" id="topbar">
+  <button class="icon-btn d-md-none" onclick="toggleSidebar()">
+    <i class="fas fa-bars"></i>
+  </button>
+  <div style="flex:1">
+    <div class="topbar-title" id="pageTitle">لوحة التحكم</div>
+    <div class="topbar-subtitle" id="pageSubtitle">مرحباً بك في Geno Attendance</div>
+  </div>
+  <div class="topbar-actions">
+    <button class="icon-btn" onclick="showSection('scanner')" title="مسح QR">
+      <i class="fas fa-qrcode"></i>
+    </button>
+    <button class="icon-btn" onclick="refreshCurrentSection()" title="تحديث">
+      <i class="fas fa-sync-alt"></i>
+    </button>
+    <div style="width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:13px;cursor:default">G</div>
+  </div>
+</header>
+
+<!-- ============ MAIN CONTENT ============ -->
+<main class="main-content">
+
+<!-- ==================== DASHBOARD ==================== -->
+<div class="section active" id="sec-dashboard">
+  <div class="page-header">
+    <h2 class="text-gradient">لوحة التحكم</h2>
+    <p id="todayDate"></p>
+  </div>
+
+  <!-- Stats -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+      <div class="stat-card stat-card-1">
+        <div class="stat-icon si-1"><i class="fas fa-users"></i></div>
+        <div class="stat-value" id="statStudents">0</div>
+        <div class="stat-label">إجمالي الطلاب</div>
+        <div class="stat-trend trend-neutral"><i class="fas fa-circle"></i> نشطون</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="stat-card stat-card-2">
+        <div class="stat-icon si-2"><i class="fas fa-book-open"></i></div>
+        <div class="stat-value" id="statCourses">0</div>
+        <div class="stat-label">إجمالي الدورات</div>
+        <div class="stat-trend trend-neutral"><i class="fas fa-circle"></i> نشطة</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="stat-card stat-card-3">
+        <div class="stat-icon si-3"><i class="fas fa-calendar-day"></i></div>
+        <div class="stat-value" id="statToday">0</div>
+        <div class="stat-label">حضور اليوم</div>
+        <div class="stat-trend trend-up" id="todayTrend"><i class="fas fa-arrow-up"></i> اليوم</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="stat-card stat-card-4">
+        <div class="stat-icon si-4"><i class="fas fa-chart-line"></i></div>
+        <div class="stat-value" id="statTotal">0</div>
+        <div class="stat-label">إجمالي الحضور</div>
+        <div class="stat-trend trend-neutral"><i class="fas fa-circle"></i> كل الوقت</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts + Activity -->
+  <div class="row g-3 mb-4">
+    <div class="col-lg-8">
+      <div class="card">
+        <div class="card-header-custom">
+          <div class="card-title"><i class="fas fa-chart-area"></i> الحضور - آخر 7 أيام</div>
+        </div>
+        <div class="card-body-custom">
+          <div class="chart-container" style="height:220px">
+            <canvas id="chartWeekly"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card h-100">
+        <div class="card-header-custom">
+          <div class="card-title"><i class="fas fa-pie-chart"></i> توزيع الدورات</div>
+        </div>
+        <div class="card-body-custom">
+          <div class="chart-container" style="height:220px">
+            <canvas id="chartCourses"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent + Quick Actions -->
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <div class="card">
+        <div class="card-header-custom">
+          <div class="card-title"><i class="fas fa-history"></i> آخر عمليات الحضور</div>
+          <button class="btn btn-ghost btn-sm" onclick="showSection('attendance')">عرض الكل</button>
+        </div>
+        <div class="card-body-custom p-0">
+          <div id="recentAttendance" style="padding:16px 20px"></div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="card">
+        <div class="card-header-custom">
+          <div class="card-title"><i class="fas fa-bolt"></i> إجراءات سريعة</div>
+        </div>
+        <div class="card-body-custom d-flex flex-column gap-3">
+          <button class="btn btn-primary w-100 py-3" onclick="showSection('scanner')">
+            <i class="fas fa-qrcode me-2"></i> بدء مسح QR الحضور
+          </button>
+          <button class="btn btn-success w-100" onclick="showSection('students');openAddStudentModal()">
+            <i class="fas fa-user-plus me-2"></i> إضافة طالب جديد
+          </button>
+          <button class="btn btn-info w-100" onclick="showSection('courses');openAddCourseModal()">
+            <i class="fas fa-plus-circle me-2"></i> إضافة دورة جديدة
+          </button>
+          <button class="btn btn-warning w-100" onclick="showSection('reports')">
+            <i class="fas fa-chart-bar me-2"></i> عرض التقارير
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== COURSES ==================== -->
+<div class="section" id="sec-courses">
+  <div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <div>
+      <h2 class="text-gradient">الدورات التدريبية</h2>
+      <p>إدارة الدورات وبياناتها</p>
+    </div>
+    <button class="btn btn-primary" onclick="openAddCourseModal()">
+      <i class="fas fa-plus me-1"></i> إضافة دورة
+    </button>
+  </div>
+
+  <div class="filter-bar">
+    <div class="search-bar">
+      <i class="fas fa-search"></i>
+      <input type="text" class="form-control" id="searchCourses" placeholder="بحث في الدورات..." oninput="renderCourses()">
+    </div>
+  </div>
+
+  <div id="coursesList" class="row g-3"></div>
+</div>
+
+<!-- ==================== STUDENTS ==================== -->
+<div class="section" id="sec-students">
+  <div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <div>
+      <h2 class="text-gradient">الطلاب</h2>
+      <p>إدارة بيانات الطلاب وبطاقاتهم</p>
+    </div>
+    <button class="btn btn-primary" onclick="openAddStudentModal()">
+      <i class="fas fa-user-plus me-1"></i> إضافة طالب
+    </button>
+  </div>
+
+  <div class="filter-bar">
+    <div class="search-bar">
+      <i class="fas fa-search"></i>
+      <input type="text" class="form-control" id="searchStudents" placeholder="بحث بالاسم أو الهاتف..." oninput="renderStudents()">
+    </div>
+    <select class="form-select" style="max-width:200px" id="filterStudentCourse" onchange="renderStudents()">
+      <option value="">كل الدورات</option>
+    </select>
+  </div>
+
+  <div id="studentsList" class="row g-3"></div>
+</div>
+
+<!-- ==================== SCANNER ==================== -->
+<div class="section" id="sec-scanner">
+  <div class="page-header">
+    <h2 class="text-gradient">مسح QR Code</h2>
+    <p>قم بمسح بطاقة الطالب لتسجيل الحضور</p>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-6">
+      <div class="card">
+        <div class="card-header-custom">
+          <div class="card-title"><i class="fas fa-camera"></i> الكاميرا</div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-success btn-sm" onclick="startScanner()" id="btnStartScan">
+              <i class="fas fa-play me-1"></i> تشغيل
+            </button>
+            <button class="btn btn-danger btn-sm" onclick="stopScanner()" id="btnStopScan" style="display:none">
+              <i class="fas fa-stop me-1"></i> إيقاف
+            </button>
+          </div>
+        </div>
+        <div class="card-body-custom">
+          <div id="scanner-container" style="border-radius:12px;overflow:hidden;min-height:280px;background:#000;display:flex;align-items:center;justify-content:center;">
+            <div style="text-align:center;color:#666;padding:40px">
+              <i class="fas fa-camera" style="font-size:48px;opacity:0.3;display:block;margin-bottom:16px"></i>
+              <p>اضغط تشغيل لبدء المسح</p>
+            </div>
+          </div>
+
+          <!-- Manual input -->
+          <div class="divider"></div>
+          <div class="d-flex gap-2">
+            <input type="text" class="form-control" id="manualQR" placeholder="أو أدخل Student ID يدوياً (GENO-1001)" style="direction:ltr">
+            <button class="btn btn-primary" onclick="processManualQR()">بحث</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header-custom">
+          <div class="card-title"><i class="fas fa-user-check"></i> نتيجة المسح</div>
+        </div>
+        <div class="card-body-custom" id="scanResult">
+          <div class="empty-state">
+            <div class="empty-icon"><i class="fas fa-qrcode"></i></div>
+            <p>في انتظار مسح بطاقة...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Today's attendance -->
+  <div class="card mt-3">
+    <div class="card-header-custom">
+      <div class="card-title"><i class="fas fa-list-check"></i> حضور اليوم</div>
+      <span class="badge-custom badge-success" id="todayCount">0 سجل</span>
+    </div>
+    <div class="card-body-custom p-0">
+      <div class="table-wrapper">
+        <table class="table">
+          <thead><tr>
+            <th>الطالب</th><th>الدورة</th><th>الوقت</th>
+          </tr></thead>
+          <tbody id="todayAttendanceTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== ATTENDANCE ==================== -->
+<div class="section" id="sec-attendance">
+  <div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <div>
+      <h2 class="text-gradient">سجل الحضور</h2>
+      <p>عرض وإدارة جميع سجلات الحضور</p>
+    </div>
+    <div class="d-flex gap-2">
+      <button class="btn btn-ghost btn-sm" onclick="exportAttendanceExcel()">
+        <i class="fas fa-file-excel me-1"></i> Excel
+      </button>
+      <button class="btn btn-ghost btn-sm" onclick="exportAttendancePDF()">
+        <i class="fas fa-file-pdf me-1"></i> PDF
+      </button>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <div class="search-bar">
+      <i class="fas fa-search"></i>
+      <input type="text" class="form-control" id="searchAttendance" placeholder="بحث..." oninput="renderAttendance()">
+    </div>
+    <input type="date" class="form-control" id="filterDate" style="max-width:160px" onchange="renderAttendance()">
+    <select class="form-select" style="max-width:200px" id="filterCourse" onchange="renderAttendance()">
+      <option value="">كل الدورات</option>
+    </select>
+    <button class="btn btn-ghost btn-sm" onclick="clearFilters()">
+      <i class="fas fa-times me-1"></i> مسح الفلاتر
+    </button>
+  </div>
+
+  <div class="card">
+    <div class="card-body-custom p-0">
+      <div class="table-wrapper">
+        <table class="table">
+          <thead><tr>
+            <th>#</th><th>الطالب</th><th>الهاتف</th><th>الدورة</th><th>التاريخ</th><th>الوقت</th><th>إجراء</th>
+          </tr></thead>
+          <tbody id="attendanceTable"></tbody>
+        </table>
+      </div>
+      <div id="attendancePagination" style="padding:16px 20px;display:flex;justify-content:center;gap:6px;flex-wrap:wrap"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== REPORTS ==================== -->
+<div class="section" id="sec-reports">
+  <div class="page-header">
+    <h2 class="text-gradient">التقارير والإحصائيات</h2>
+    <p>تحليل شامل لبيانات الحضور</p>
+  </div>
+
+  <!-- Report type tabs -->
+  <div class="d-flex gap-2 mb-4 flex-wrap">
+    <button class="btn btn-primary btn-sm" onclick="showReport('daily')" id="rBtn-daily">تقرير يومي</button>
+    <button class="btn btn-ghost btn-sm" onclick="showReport('monthly')" id="rBtn-monthly">تقرير شهري</button>
+    <button class="btn btn-ghost btn-sm" onclick="showReport('course')" id="rBtn-course">تقرير دورة</button>
+    <button class="btn btn-ghost btn-sm" onclick="showReport('student')" id="rBtn-student">تقرير طالب</button>
+  </div>
+
+  <div id="reportContent"></div>
+</div>
+
+<!-- ==================== BACKUP ==================== -->
+<div class="section" id="sec-backup">
+  <div class="page-header">
+    <h2 class="text-gradient">النسخ الاحتياطي</h2>
+    <p>تصدير واستيراد بيانات النظام</p>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="card">
+        <div class="card-header-custom">
+          <div class="card-title"><i class="fas fa-download"></i> تصدير البيانات</div>
+        </div>
+        <div class="card-body-custom">
+          <p style="color:var(--text-muted);margin-bottom:20px;font-size:14px">
+            قم بتصدير نسخة احتياطية كاملة من جميع البيانات بصيغة JSON.
+          </p>
+          <div class="d-flex flex-column gap-3">
+            <button class="btn btn-primary w-100 py-3" onclick="exportJSON()">
+              <i class="fas fa-file-export me-2"></i> تصدير كـ JSON
+            </button>
+            <button class="btn btn-success w-100" onclick="exportAllExcel()">
+              <i class="fas fa-file-excel me-2"></i> تصدير كـ Excel
+            </button>
+          </div>
+          <div class="divider"></div>
+          <div id="dbStats" style="font-size:13px;color:var(--text-muted)"></div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card">
+        <div class="card-header-custom">
+          <div class="card-title"><i class="fas fa-upload"></i> استيراد البيانات</div>
+        </div>
+        <div class="card-body-custom">
+          <p style="color:var(--text-muted);margin-bottom:20px;font-size:14px">
+            استعادة نسخة احتياطية من ملف JSON. سيتم استبدال البيانات الحالية.
+          </p>
+          <div style="border:2px dashed var(--input-border);border-radius:12px;padding:30px;text-align:center;cursor:pointer" onclick="document.getElementById('importFile').click()">
+            <i class="fas fa-file-import" style="font-size:36px;color:var(--primary);margin-bottom:12px;display:block"></i>
+            <p style="margin:0;font-size:14px">اضغط لاختيار ملف JSON</p>
+            <small style="color:var(--text-muted)">أو اسحب الملف هنا</small>
+          </div>
+          <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+          <div class="divider"></div>
+          <button class="btn btn-danger w-100" onclick="confirmClearAll()">
+            <i class="fas fa-trash me-2"></i> حذف جميع البيانات
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<!-- ==================== MODALS ==================== -->
+
+<!-- Add/Edit Course Modal -->
+<div class="modal fade" id="courseModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="courseModalTitle">إضافة دورة جديدة</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="courseId">
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">اسم الدورة *</label>
+            <input type="text" class="form-control" id="courseName" placeholder="مثال: دورة Excel المتقدم">
+          </div>
+          <div class="col-12">
+            <label class="form-label">اسم المدرب</label>
+            <input type="text" class="form-control" id="courseTrainer" placeholder="اسم المدرب">
+          </div>
+          <div class="col-6">
+            <label class="form-label">تاريخ البداية</label>
+            <input type="date" class="form-control" id="courseStart">
+          </div>
+          <div class="col-6">
+            <label class="form-label">تاريخ النهاية</label>
+            <input type="date" class="form-control" id="courseEnd">
+          </div>
+          <div class="col-6">
+            <label class="form-label">عدد الجلسات</label>
+            <input type="number" class="form-control" id="courseSessions" placeholder="12" min="1">
+          </div>
+          <div class="col-12">
+            <label class="form-label">ملاحظات</label>
+            <textarea class="form-control" id="courseNotes" placeholder="أي ملاحظات إضافية..."></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-bs-dismiss="modal">إلغاء</button>
+        <button class="btn btn-primary" onclick="saveCourse()">
+          <i class="fas fa-save me-1"></i> حفظ
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Student Modal -->
+<div class="modal fade" id="studentModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="studentModalTitle">إضافة طالب جديد</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="studentId">
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">الاسم الكامل *</label>
+            <input type="text" class="form-control" id="studentName" placeholder="الاسم الكامل للطالب">
+          </div>
+          <div class="col-12">
+            <label class="form-label">رقم الهاتف *</label>
+            <input type="tel" class="form-control" id="studentPhone" placeholder="01xxxxxxxxx" style="direction:ltr">
+          </div>
+          <div class="col-12">
+            <label class="form-label">الدورات المسجل بها *</label>
+            <select multiple class="form-select" id="studentCourses"></select>
+            <small style="color:var(--text-muted);font-size:12px">اضغط Ctrl+Click لاختيار أكثر من دورة</small>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-bs-dismiss="modal">إلغاء</button>
+        <button class="btn btn-primary" onclick="saveStudent()">
+          <i class="fas fa-save me-1"></i> حفظ وإنشاء QR
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Student Detail Modal -->
+<div class="modal fade" id="studentDetailModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">بطاقة الطالب</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="studentDetailContent"></div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-bs-dismiss="modal">إغلاق</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- QR Modal -->
+<div class="modal fade" id="qrModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">QR Code</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-center p-4">
+        <div class="qr-display mb-3">
+          <div id="qrDisplay"></div>
+        </div>
+        <div id="qrStudentInfo" class="mb-3"></div>
+        <div class="d-flex gap-2 justify-content-center flex-wrap">
+          <button class="btn btn-primary btn-sm" onclick="downloadQR()">
+            <i class="fas fa-download me-1"></i> تحميل
+          </button>
+          <button class="btn btn-success btn-sm" onclick="printQR()">
+            <i class="fas fa-print me-1"></i> طباعة
+          </button>
+          <button class="btn btn-ghost btn-sm" onclick="sendWhatsApp()">
+            <i class="fab fa-whatsapp me-1"></i> واتساب
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Scan Success Modal -->
+<div class="modal fade" id="scanSuccessModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-body">
+        <div class="success-modal-content" id="scanSuccessContent"></div>
+      </div>
+      <div class="modal-footer justify-content-center">
+        <button class="btn btn-success" data-bs-dismiss="modal">تم ✓</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal fade" id="confirmModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="confirmTitle">تأكيد</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-bs-dismiss="modal">إلغاء</button>
+        <button class="btn btn-danger" id="confirmBtn">تأكيد الحذف</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container-custom" id="toastContainer"></div>
+
+<!-- ==================== SCRIPTS ==================== -->
+<script>
+// ============================================================
+// DATABASE (Dexie / IndexedDB)
+// ============================================================
+const db = new Dexie('GenoAttendanceDB');
+db.version(1).stores({
+  students:   '++id, studentCode, name, phone, createdAt',
+  courses:    '++id, name, trainer, startDate, endDate, createdAt',
+  attendance: '++id, studentId, courseId, date, time, createdAt',
+  settings:   'key'
+});
+
+// ============================================================
+// STATE
+// ============================================================
+let currentSection = 'dashboard';
+let html5QRScanner = null;
+let scannerRunning = false;
+let currentQRStudent = null;
+let attendancePage = 1;
+const ITEMS_PER_PAGE = 20;
+let weeklyChart = null, coursesChart = null;
+let currentReportType = 'daily';
+
+// ============================================================
+// INIT
+// ============================================================
+window.addEventListener('DOMContentLoaded', async () => {
+  document.getElementById('todayDate').textContent = formatDate(new Date());
+  await loadTheme();
+  await renderDashboard();
+});
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+const sectionConfig = {
+  dashboard:  { title: 'لوحة التحكم',      subtitle: 'إحصائيات ومعلومات سريعة' },
+  courses:    { title: 'الدورات التدريبية', subtitle: 'إدارة الدورات وبياناتها' },
+  students:   { title: 'الطلاب',           subtitle: 'إدارة بيانات الطلاب' },
+  scanner:    { title: 'مسح QR Code',      subtitle: 'تسجيل الحضور' },
+  attendance: { title: 'سجل الحضور',       subtitle: 'عرض جميع السجلات' },
+  reports:    { title: 'التقارير',         subtitle: 'إحصائيات وتقارير مفصلة' },
+  backup:     { title: 'النسخ الاحتياطي',  subtitle: 'تصدير واستيراد البيانات' }
+};
+
+async function showSection(name) {
+  if (currentSection === 'scanner' && name !== 'scanner') stopScanner();
+
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('sec-' + name).classList.add('active');
+
+  const cfg = sectionConfig[name];
+  document.getElementById('pageTitle').textContent = cfg.title;
+  document.getElementById('pageSubtitle').textContent = cfg.subtitle;
+
+  document.querySelectorAll('.nav-item-btn').forEach(b => {
+    if (b.getAttribute('onclick')?.includes(`'${name}'`)) b.classList.add('active');
+  });
+
+  currentSection = name;
+  closeSidebar();
+
+  // Render section
+  const renders = {
+    dashboard:  renderDashboard,
+    courses:    renderCourses,
+    students:   async () => { await populateCourseFilter(); await renderStudents(); },
+    scanner:    renderScanner,
+    attendance: async () => { await populateCourseSelectFilter(); await renderAttendance(); },
+    reports:    async () => showReport(currentReportType),
+    backup:     renderBackup
+  };
+  if (renders[name]) await renders[name]();
+}
+
+function refreshCurrentSection() { showSection(currentSection); }
+
+// ============================================================
+// SIDEBAR / THEME
+// ============================================================
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlayBg').classList.toggle('show');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlayBg').classList.remove('show');
+}
+
+let isDark = true;
+async function loadTheme() {
+  const setting = await db.settings.get('theme');
+  if (setting?.value === 'light') { isDark = false; document.documentElement.setAttribute('data-theme', 'light'); updateThemeUI(); }
+}
+function toggleTheme() {
+  isDark = !isDark;
+  document.documentElement.setAttribute('data-theme', isDark ? '' : 'light');
+  db.settings.put({ key: 'theme', value: isDark ? 'dark' : 'light' });
+  updateThemeUI();
+}
+function updateThemeUI() {
+  document.getElementById('themeIcon').className = isDark ? 'fas fa-sun' : 'fas fa-moon';
+  document.getElementById('themeText').textContent = isDark ? 'الوضع النهاري' : 'الوضع الليلي';
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(msg, type = 'success', duration = 3000) {
+  const container = document.getElementById('toastContainer');
+  const icon = { success: 'check-circle', danger: 'exclamation-circle', warning: 'exclamation-triangle', info: 'info-circle' }[type] || 'info-circle';
+  const color = { success: 'var(--success)', danger: 'var(--danger)', warning: 'var(--warning)', info: 'var(--info)' }[type] || 'var(--info)';
+  const el = document.createElement('div');
+  el.className = 'toast-item';
+  el.innerHTML = `<i class="fas fa-${icon}" style="color:${color};font-size:18px;flex-shrink:0"></i><span>${msg}</span>`;
+  container.appendChild(el);
+  setTimeout(() => { el.classList.add('fade-out'); setTimeout(() => el.remove(), 300); }, duration);
+}
+
+// ============================================================
+// CONFIRM MODAL
+// ============================================================
+function showConfirm(title, message, onConfirm) {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmMessage').textContent = message;
+  const btn = document.getElementById('confirmBtn');
+  btn.onclick = () => { bootstrap.Modal.getInstance(document.getElementById('confirmModal')).hide(); onConfirm(); };
+  new bootstrap.Modal(document.getElementById('confirmModal')).show();
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+function formatDate(d) {
+  if (!d) return '';
+  const dt = d instanceof Date ? d : new Date(d);
+  if (isNaN(dt)) return d;
+  return dt.toLocaleDateString('ar-EG', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+}
+function formatDateShort(d) {
+  if (!d) return '';
+  const dt = d instanceof Date ? d : new Date(d);
+  return dt.toLocaleDateString('ar-EG');
+}
+function formatTime(d) {
+  if (!d) return '';
+  const dt = d instanceof Date ? d : new Date(d);
+  return dt.toLocaleTimeString('ar-EG', { hour:'2-digit', minute:'2-digit' });
+}
+function todayISO() { return new Date().toISOString().slice(0, 10); }
+function getInitials(name) {
+  if (!name) return '?';
+  const parts = name.trim().split(' ');
+  return parts.length >= 2 ? parts[0][0] + parts[1][0] : parts[0][0] || '?';
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+async function renderDashboard() {
+  const [students, courses, attendance] = await Promise.all([
+    db.students.toArray(),
+    db.courses.toArray(),
+    db.attendance.toArray()
+  ]);
+
+  const today = todayISO();
+  const todayAtt = attendance.filter(a => a.date === today);
+
+  document.getElementById('statStudents').textContent = students.length;
+  document.getElementById('statCourses').textContent = courses.length;
+  document.getElementById('statToday').textContent = todayAtt.length;
+  document.getElementById('statTotal').textContent = attendance.length;
+
+  // Recent attendance
+  const recent = [...attendance].sort((a,b) => b.id - a.id).slice(0, 8);
+  const recentHTML = recent.length === 0
+    ? `<div class="empty-state" style="padding:30px"><div class="empty-icon"><i class="fas fa-history"></i></div><p>لا توجد سجلات بعد</p></div>`
+    : recent.map(a => {
+        const s = students.find(x => x.id === a.studentId);
+        const c = courses.find(x => x.id === a.courseId);
+        return `<div class="activity-item">
+          <div class="activity-dot ${a.date === today ? 'success' : ''}"></div>
+          <div style="flex:1">
+            <div style="font-size:14px;font-weight:600">${s?.name || '---'}</div>
+            <div style="font-size:12px;color:var(--text-muted)">${c?.name || '---'}</div>
+          </div>
+          <div style="font-size:12px;color:var(--text-muted);text-align:left">${a.date}<br>${a.time}</div>
+        </div>`;
+      }).join('');
+  document.getElementById('recentAttendance').innerHTML = recentHTML;
+
+  // Weekly chart
+  await renderWeeklyChart(attendance);
+  await renderCoursesChart(courses, attendance);
+}
+
+async function renderWeeklyChart(attendance) {
+  const labels = [], data = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const iso = d.toISOString().slice(0, 10);
+    labels.push(d.toLocaleDateString('ar-EG', { weekday: 'short' }));
+    data.push(attendance.filter(a => a.date === iso).length);
+  }
+
+  const ctx = document.getElementById('chartWeekly').getContext('2d');
+  if (weeklyChart) weeklyChart.destroy();
+  weeklyChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'الحضور',
+        data,
+        borderColor: '#6C63FF',
+        backgroundColor: 'rgba(108,99,255,0.1)',
+        tension: 0.4,
+        fill: true,
+        pointBackgroundColor: '#6C63FF',
+        pointRadius: 5
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9090B0' } },
+        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9090B0', stepSize: 1 }, beginAtZero: true }
+      }
+    }
+  });
+}
+
+async function renderCoursesChart(courses, attendance) {
+  const ctx = document.getElementById('chartCourses').getContext('2d');
+  if (coursesChart) coursesChart.destroy();
+  if (!courses.length) return;
+
+  const labels = courses.map(c => c.name.substring(0, 15));
+  const data = courses.map(c => attendance.filter(a => a.courseId === c.id).length);
+  const colors = ['#6C63FF','#FF6584','#2ECC71','#F39C12','#3498DB','#9B59B6','#1ABC9C'];
+
+  coursesChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels,
+      datasets: [{ data, backgroundColor: colors, borderWidth: 2, borderColor: 'var(--card-bg)' }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { color: '#9090B0', padding: 10, font: { family: 'Cairo', size: 11 } } } }
+    }
+  });
+}
+
+// ============================================================
+// COURSES
+// ============================================================
+function openAddCourseModal(course = null) {
+  const modal = new bootstrap.Modal(document.getElementById('courseModal'));
+  document.getElementById('courseModalTitle').textContent = course ? 'تعديل الدورة' : 'إضافة دورة جديدة';
+  document.getElementById('courseId').value = course?.id || '';
+  document.getElementById('courseName').value = course?.name || '';
+  document.getElementById('courseTrainer').value = course?.trainer || '';
+  document.getElementById('courseStart').value = course?.startDate || '';
+  document.getElementById('courseEnd').value = course?.endDate || '';
+  document.getElementById('courseSessions').value = course?.sessions || '';
+  document.getElementById('courseNotes').value = course?.notes || '';
+  modal.show();
+}
+
+async function saveCourse() {
+  const name = document.getElementById('courseName').value.trim();
+  if (!name) { showToast('يرجى إدخال اسم الدورة', 'danger'); return; }
+
+  const id = document.getElementById('courseId').value;
+  const data = {
+    name,
+    trainer: document.getElementById('courseTrainer').value.trim(),
+    startDate: document.getElementById('courseStart').value,
+    endDate: document.getElementById('courseEnd').value,
+    sessions: parseInt(document.getElementById('courseSessions').value) || 0,
+    notes: document.getElementById('courseNotes').value.trim(),
+    createdAt: id ? undefined : new Date().toISOString()
+  };
+  if (!data.createdAt) delete data.createdAt;
+
+  if (id) {
+    await db.courses.update(parseInt(id), data);
+    showToast('تم تحديث الدورة بنجاح', 'success');
+  } else {
+    data.createdAt = new Date().toISOString();
+    await db.courses.add(data);
+    showToast('تمت إضافة الدورة بنجاح', 'success');
+  }
+
+  bootstrap.Modal.getInstance(document.getElementById('courseModal')).hide();
+  renderCourses();
+}
+
+async function renderCourses() {
+  const q = document.getElementById('searchCourses')?.value?.toLowerCase() || '';
+  let courses = await db.courses.toArray();
+  if (q) courses = courses.filter(c => c.name.toLowerCase().includes(q) || (c.trainer||'').toLowerCase().includes(q));
+
+  const att = await db.attendance.toArray();
+  const students = await db.students.toArray();
+
+  const container = document.getElementById('coursesList');
+  if (!courses.length) {
+    container.innerHTML = `<div class="col-12"><div class="empty-state"><div class="empty-icon"><i class="fas fa-book-open"></i></div><p>لا توجد دورات بعد. اضغط "إضافة دورة" للبداية.</p></div></div>`;
+    return;
+  }
+
+  container.innerHTML = courses.map(c => {
+    const courseStudents = students.filter(s => s.courses?.includes(c.id));
+    const courseAtt = att.filter(a => a.courseId === c.id);
+    const todayAtt = courseAtt.filter(a => a.date === todayISO());
+    return `
+    <div class="col-md-6 col-lg-4">
+      <div class="card h-100">
+        <div style="background:linear-gradient(135deg,rgba(108,99,255,0.15),rgba(255,101,132,0.1));padding:20px 22px;border-radius:var(--radius) var(--radius) 0 0;border-bottom:1px solid var(--card-border)">
+          <div class="d-flex align-items-start justify-content-between">
+            <div>
+              <div style="font-size:16px;font-weight:700;margin-bottom:4px">${c.name}</div>
+              <div style="font-size:12px;color:var(--text-muted)"><i class="fas fa-chalkboard-teacher me-1"></i>${c.trainer || 'غير محدد'}</div>
+            </div>
+            <div class="badge-custom badge-primary" style="flex-shrink:0">دورة</div>
+          </div>
+        </div>
+        <div class="card-body-custom">
+          <div class="row g-2 mb-3">
+            <div class="col-4 text-center" style="border-left:1px solid var(--card-border)">
+              <div style="font-size:20px;font-weight:700;color:var(--primary)">${courseStudents.length}</div>
+              <div style="font-size:11px;color:var(--text-muted)">طالب</div>
+            </div>
+            <div class="col-4 text-center" style="border-left:1px solid var(--card-border)">
+              <div style="font-size:20px;font-weight:700;color:var(--success)">${todayAtt.length}</div>
+              <div style="font-size:11px;color:var(--text-muted)">اليوم</div>
+            </div>
+            <div class="col-4 text-center">
+              <div style="font-size:20px;font-weight:700;color:var(--warning)">${c.sessions || '∞'}</div>
+              <div style="font-size:11px;color:var(--text-muted)">جلسة</div>
+            </div>
+          </div>
+          ${c.startDate ? `<div style="font-size:12px;color:var(--text-muted);margin-bottom:4px"><i class="fas fa-calendar me-1"></i>${c.startDate} ← ${c.endDate || '---'}</div>` : ''}
+          ${c.notes ? `<div style="font-size:12px;color:var(--text-muted);margin-top:6px;padding:8px;background:var(--input-bg);border-radius:8px">${c.notes}</div>` : ''}
+        </div>
+        <div style="padding:12px 20px;border-top:1px solid var(--card-border);display:flex;gap:8px">
+          <button class="btn btn-ghost btn-sm flex-1" onclick='openAddCourseModal(${JSON.stringify(c)})'>
+            <i class="fas fa-edit me-1"></i> تعديل
+          </button>
+          <button class="btn btn-danger btn-sm btn-icon" onclick="deleteCourse(${c.id})">
+            <i class="fas fa-trash"></i>
+          </button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function deleteCourse(id) {
+  showConfirm('حذف الدورة', 'هل أنت متأكد من حذف هذه الدورة؟ لن يتم حذف سجلات الحضور.', async () => {
+    await db.courses.delete(id);
+    showToast('تم حذف الدورة', 'success');
+    renderCourses();
+  });
+}
+
+// ============================================================
+// STUDENTS
+// ============================================================
+async function getNextStudentCode() {
+  const last = await db.students.orderBy('id').last();
+  const base = 1000;
+  const num = last ? (parseInt(last.studentCode.replace('GENO-', '')) + 1) : base + 1;
+  return 'GENO-' + num;
+}
+
+function openAddStudentModal(student = null) {
+  db.courses.toArray().then(courses => {
+    const modal = new bootstrap.Modal(document.getElementById('studentModal'));
+    document.getElementById('studentModalTitle').textContent = student ? 'تعديل بيانات الطالب' : 'إضافة طالب جديد';
+    document.getElementById('studentId').value = student?.id || '';
+    document.getElementById('studentName').value = student?.name || '';
+    document.getElementById('studentPhone').value = student?.phone || '';
+
+    const sel = document.getElementById('studentCourses');
+    sel.innerHTML = courses.map(c => `<option value="${c.id}" ${student?.courses?.includes(c.id) ? 'selected' : ''}>${c.name}</option>`).join('');
+    modal.show();
+  });
+}
+
+async function saveStudent() {
+  const name = document.getElementById('studentName').value.trim();
+  const phone = document.getElementById('studentPhone').value.trim();
+  const coursesSel = Array.from(document.getElementById('studentCourses').selectedOptions).map(o => parseInt(o.value));
+
+  if (!name) { showToast('يرجى إدخال الاسم', 'danger'); return; }
+  if (!phone) { showToast('يرجى إدخال رقم الهاتف', 'danger'); return; }
+  if (!coursesSel.length) { showToast('يرجى اختيار دورة واحدة على الأقل', 'danger'); return; }
+
+  const id = document.getElementById('studentId').value;
+
+  if (id) {
+    await db.students.update(parseInt(id), { name, phone, courses: coursesSel });
+    showToast('تم تحديث بيانات الطالب', 'success');
+    bootstrap.Modal.getInstance(document.getElementById('studentModal')).hide();
+    renderStudents();
+  } else {
+    const studentCode = await getNextStudentCode();
+    const newId = await db.students.add({
+      studentCode, name, phone,
+      courses: coursesSel,
+      createdAt: new Date().toISOString()
+    });
+    showToast('تمت إضافة الطالب وإنشاء QR بنجاح', 'success');
+    bootstrap.Modal.getInstance(document.getElementById('studentModal')).hide();
+    renderStudents();
+
+    // Auto show QR
+    const student = await db.students.get(newId);
+    setTimeout(() => showStudentQR(student), 400);
+  }
+}
+
+async function populateCourseFilter() {
+  const courses = await db.courses.toArray();
+  const sel = document.getElementById('filterStudentCourse');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">كل الدورات</option>' + courses.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+}
+
+async function renderStudents() {
+  const q = document.getElementById('searchStudents')?.value?.toLowerCase() || '';
+  const filterCourse = document.getElementById('filterStudentCourse')?.value || '';
+
+  let students = await db.students.toArray();
+  const courses = await db.courses.toArray();
+
+  if (q) students = students.filter(s => s.name.toLowerCase().includes(q) || s.phone.includes(q) || s.studentCode.toLowerCase().includes(q));
+  if (filterCourse) students = students.filter(s => s.courses?.includes(parseInt(filterCourse)));
+
+  const container = document.getElementById('studentsList');
+  if (!students.length) {
+    container.innerHTML = `<div class="col-12"><div class="empty-state"><div class="empty-icon"><i class="fas fa-users"></i></div><p>لا يوجد طلاب. اضغط "إضافة طالب" للبداية.</p></div></div>`;
+    return;
+  }
+
+  container.innerHTML = students.map(s => {
+    const studentCourses = courses.filter(c => s.courses?.includes(c.id));
+    const initials = getInitials(s.name);
+    return `
+    <div class="col-md-6 col-lg-4">
+      <div class="student-card">
+        <div class="d-flex align-items-start gap-3 mb-3">
+          <div class="student-avatar">${initials}</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:15px;font-weight:700;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${s.name}</div>
+            <div style="font-size:12px;color:var(--text-muted);direction:ltr;text-align:right">${s.phone}</div>
+            <div class="student-id-badge mt-1">${s.studentCode}</div>
+          </div>
+        </div>
+        <div style="margin-bottom:12px">
+          ${studentCourses.map(c => `<span class="course-chip"><i class="fas fa-book" style="font-size:10px"></i>${c.name.substring(0,20)}</span>`).join('')}
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:12px">
+          <i class="fas fa-calendar me-1"></i>تسجيل: ${s.createdAt ? new Date(s.createdAt).toLocaleDateString('ar-EG') : '---'}
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+          <button class="btn btn-primary btn-sm flex-1" onclick='showStudentDetail(${s.id})'>
+            <i class="fas fa-id-card me-1"></i> البطاقة
+          </button>
+          <button class="btn btn-ghost btn-sm btn-icon" onclick='showStudentQRById(${s.id})' title="QR Code">
+            <i class="fas fa-qrcode"></i>
+          </button>
+          <button class="btn btn-ghost btn-sm btn-icon" onclick='openAddStudentModal(${JSON.stringify(s).replace(/'/g,"&#39;")})' title="تعديل">
+            <i class="fas fa-edit"></i>
+          </button>
+          <button class="btn btn-danger btn-sm btn-icon" onclick="deleteStudent(${s.id})" title="حذف">
+            <i class="fas fa-trash"></i>
+          </button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function showStudentDetail(id) {
+  const s = await db.students.get(id);
+  const courses = await db.courses.toArray();
+  const att = await db.attendance.where('studentId').equals(id).toArray();
+  const studentCourses = courses.filter(c => s.courses?.includes(c.id));
+
+  document.getElementById('studentDetailContent').innerHTML = `
+    <div class="row g-3">
+      <div class="col-md-5 text-center">
+        <div class="student-avatar" style="width:80px;height:80px;font-size:32px;margin:0 auto 16px;border-radius:20px">${getInitials(s.name)}</div>
+        <h5 style="font-weight:800">${s.name}</h5>
+        <div class="student-id-badge mb-2">${s.studentCode}</div>
+        <div style="font-size:13px;color:var(--text-muted);direction:ltr">${s.phone}</div>
+        <div class="divider"></div>
+        <div class="qr-display" id="detailQR" style="margin:0 auto;width:fit-content"></div>
+        <div style="margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          <button class="btn btn-primary btn-sm" onclick="showStudentQRById(${s.id})"><i class="fas fa-expand me-1"></i>عرض QR</button>
+          <button class="btn btn-ghost btn-sm" onclick="sendWhatsAppById(${s.id})"><i class="fab fa-whatsapp me-1"></i>واتساب</button>
+        </div>
+      </div>
+      <div class="col-md-7">
+        <div style="background:var(--input-bg);border-radius:12px;padding:16px;margin-bottom:16px">
+          <div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:12px;text-transform:uppercase">الدورات المسجل بها</div>
+          ${studentCourses.map(c => `
+            <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--card-border)">
+              <i class="fas fa-book-open" style="color:var(--primary)"></i>
+              <span style="font-size:14px;font-weight:600">${c.name}</span>
+              <span class="badge-custom badge-success" style="margin-right:auto">${att.filter(a => a.courseId === c.id).length} جلسة</span>
+            </div>`).join('')}
+          ${!studentCourses.length ? '<p style="color:var(--text-muted);font-size:13px">لا توجد دورات</p>' : ''}
+        </div>
+        <div style="background:var(--input-bg);border-radius:12px;padding:16px">
+          <div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:12px;text-transform:uppercase">إحصائيات الحضور</div>
+          <div class="row g-2 text-center">
+            <div class="col-4">
+              <div style="font-size:22px;font-weight:800;color:var(--primary)">${att.length}</div>
+              <div style="font-size:11px;color:var(--text-muted)">إجمالي</div>
+            </div>
+            <div class="col-4">
+              <div style="font-size:22px;font-weight:800;color:var(--success)">${att.filter(a => a.date === todayISO()).length}</div>
+              <div style="font-size:11px;color:var(--text-muted)">اليوم</div>
+            </div>
+            <div class="col-4">
+              <div style="font-size:22px;font-weight:800;color:var(--warning)">${studentCourses.length}</div>
+              <div style="font-size:11px;color:var(--text-muted)">دورات</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+  // Generate QR in detail
+  setTimeout(() => {
+    const qrDiv = document.getElementById('detailQR');
+    if (qrDiv) {
+      new QRCode(qrDiv, { text: s.studentCode, width: 120, height: 120, correctLevel: QRCode.CorrectLevel.H });
+    }
+  }, 100);
+
+  new bootstrap.Modal(document.getElementById('studentDetailModal')).show();
+}
+
+async function showStudentQRById(id) {
+  const s = await db.students.get(id);
+  showStudentQR(s);
+}
+
+function showStudentQR(student) {
+  currentQRStudent = student;
+  const container = document.getElementById('qrDisplay');
+  container.innerHTML = '';
+  new QRCode(container, { text: student.studentCode, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.H });
+  document.getElementById('qrStudentInfo').innerHTML = `
+    <div style="font-weight:700;font-size:16px">${student.name}</div>
+    <div class="student-id-badge">${student.studentCode}</div>`;
+  new bootstrap.Modal(document.getElementById('qrModal')).show();
+}
+
+function downloadQR() {
+  if (!currentQRStudent) return;
+  const canvas = document.querySelector('#qrDisplay canvas');
+  if (!canvas) { showToast('QR غير موجود', 'danger'); return; }
+  const link = document.createElement('a');
+  link.download = `${currentQRStudent.studentCode}-QR.png`;
+  link.href = canvas.toDataURL();
+  link.click();
+  showToast('تم تحميل QR بنجاح', 'success');
+}
+
+function printQR() {
+  const canvas = document.querySelector('#qrDisplay canvas');
+  if (!canvas) return;
+  const win = window.open('', '_blank');
+  win.document.write(`<html><body style="text-align:center;font-family:Cairo,sans-serif;padding:40px">
+    <h2>Geno Attendance</h2>
+    <h3>${currentQRStudent?.name}</h3>
+    <p>${currentQRStudent?.studentCode}</p>
+    <img src="${canvas.toDataURL()}" style="width:200px;height:200px">
+    <script>window.onload=()=>{window.print();window.close()}<\/script>
+  </body></html>`);
+}
+
+async function sendWhatsApp() {
+  if (currentQRStudent) sendWhatsAppById(currentQRStudent.id);
+}
+
+async function sendWhatsAppById(id) {
+  const s = await db.students.get(id);
+  const courses = await db.courses.toArray();
+  const studentCourses = courses.filter(c => s.courses?.includes(c.id));
+  const courseNames = studentCourses.map(c => c.name).join('\n- ');
+  const msg = encodeURIComponent(
+`مرحباً ${s.name} 👋
+
+تم تسجيلك بنجاح في *Geno Attendance* ✅
+
+🎫 رقم العضوية:
+*${s.studentCode}*
+
+📚 الدورات المسجل بها:
+- ${courseNames}
+
+يرجى الاحتفاظ برمز الحضور الخاص بك واستخدامه عند حضور المحاضرات.
+
+مع تحيات الإدارة 🌟`);
+  const phone = s.phone.replace(/\D/g, '');
+  window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
+}
+
+async function deleteStudent(id) {
+  showConfirm('حذف الطالب', 'هل أنت متأكد من حذف هذا الطالب؟ لن يتم حذف سجلات حضوره.', async () => {
+    await db.students.delete(id);
+    showToast('تم حذف الطالب', 'success');
+    renderStudents();
+  });
+}
+
+// ============================================================
+// SCANNER
+// ============================================================
+function renderScanner() {
+  renderTodayAttendance();
+}
+
+async function startScanner() {
+  if (scannerRunning) return;
+  const container = document.getElementById('scanner-container');
+  container.innerHTML = '<div id="qr-reader" style="width:100%"></div>';
+
+  try {
+    html5QRScanner = new Html5Qrcode('qr-reader');
+    await html5QRScanner.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: { width: 220, height: 220 } },
+      async (code) => {
+        if (!scannerRunning) return;
+        await processQRCode(code);
+      },
+      () => {}
+    );
+    scannerRunning = true;
+    document.getElementById('btnStartScan').style.display = 'none';
+    document.getElementById('btnStopScan').style.display = '';
+    showToast('الكاميرا تعمل - قم بمسح QR الطالب', 'info');
+  } catch (e) {
+    container.innerHTML = `<div style="padding:40px;text-align:center;color:#E74C3C"><i class="fas fa-camera-slash" style="font-size:48px;margin-bottom:16px;display:block"></i><p>تعذر فتح الكاميرا. ${e.message}</p></div>`;
+    showToast('تعذر فتح الكاميرا', 'danger');
+  }
+}
+
+async function stopScanner() {
+  if (html5QRScanner && scannerRunning) {
+    try { await html5QRScanner.stop(); } catch(e) {}
+    scannerRunning = false;
+  }
+  document.getElementById('btnStartScan').style.display = '';
+  document.getElementById('btnStopScan').style.display = 'none';
+  document.getElementById('scanner-container').innerHTML = `
+    <div style="padding:40px;text-align:center;color:#666">
+      <i class="fas fa-camera" style="font-size:48px;opacity:0.3;display:block;margin-bottom:16px"></i>
+      <p>اضغط تشغيل لبدء المسح</p>
+    </div>`;
+}
+
+async function processManualQR() {
+  const code = document.getElementById('manualQR').value.trim().toUpperCase();
+  if (!code) { showToast('يرجى إدخال Student ID', 'warning'); return; }
+  await processQRCode(code);
+  document.getElementById('manualQR').value = '';
+}
+
+async function processQRCode(code) {
+  const student = await db.students.where('studentCode').equals(code).first();
+  if (!student) {
+    showScanResult(null, code);
+    showToast('❌ الطالب غير موجود: ' + code, 'danger');
+    return;
+  }
+
+  const courses = await db.courses.toArray();
+  const studentCourses = courses.filter(c => student.courses?.includes(c.id));
+
+  // Show course selection or auto-select
+  showScanResult(student, code, studentCourses, courses);
+}
+
+async function registerAttendance(studentId, courseId) {
+  const student = await db.students.get(studentId);
+  const today = todayISO();
+
+  // Check duplicate
+  const existing = await db.attendance.where({ studentId, courseId, date: today }).first();
+  if (existing) {
+    showToast(`⚠️ ${student.name} سبق تسجيل حضوره في هذه الدورة اليوم`, 'warning');
+    return;
+  }
+
+  const now = new Date();
+  await db.attendance.add({
+    studentId,
+    courseId,
+    date: today,
+    time: formatTime(now),
+    createdAt: now.toISOString()
+  });
+
+  playSuccessSound();
+  const course = await db.courses.get(courseId);
+  showSuccessModal(student, course);
+  renderTodayAttendance();
+  showToast(`✅ تم تسجيل حضور ${student.name}`, 'success');
+}
+
+function showScanResult(student, code, studentCourses = [], allCourses = []) {
+  const resultDiv = document.getElementById('scanResult');
+  if (!student) {
+    resultDiv.innerHTML = `
+      <div style="text-align:center;padding:30px;color:var(--danger)">
+        <i class="fas fa-times-circle" style="font-size:48px;margin-bottom:16px;display:block"></i>
+        <h5>طالب غير موجود</h5>
+        <p style="color:var(--text-muted);font-size:13px">الكود: ${code}</p>
+      </div>`;
+    return;
+  }
+
+  const coursesHTML = studentCourses.map(c => `
+    <button class="btn btn-outline-primary w-100 mb-2" onclick="registerAttendance(${student.id},${c.id})">
+      <i class="fas fa-check me-2"></i>${c.name}
+    </button>`).join('');
+
+  resultDiv.innerHTML = `
+    <div style="text-align:center;margin-bottom:16px">
+      <div class="student-avatar" style="width:64px;height:64px;font-size:24px;margin:0 auto 12px;border-radius:16px">${getInitials(student.name)}</div>
+      <h5 style="font-weight:800;margin-bottom:2px">${student.name}</h5>
+      <div class="student-id-badge mb-2">${student.studentCode}</div>
+      <div style="font-size:13px;color:var(--text-muted);direction:ltr">${student.phone}</div>
+    </div>
+    <div class="divider"></div>
+    <div style="font-size:13px;font-weight:700;color:var(--text-muted);margin-bottom:12px">اختر الدورة لتسجيل الحضور:</div>
+    ${coursesHTML || '<p style="color:var(--text-muted);font-size:13px">لا توجد دورات مسجلة</p>'}`;
+}
+
+async function renderTodayAttendance() {
+  const today = todayISO();
+  const att = await db.attendance.where('date').equals(today).reverse().toArray();
+  const students = await db.students.toArray();
+  const courses = await db.courses.toArray();
+
+  document.getElementById('todayCount').textContent = att.length + ' سجل';
+  const tbody = document.getElementById('todayAttendanceTable');
+  if (!att.length) {
+    tbody.innerHTML = '<tr><td colspan="3" class="text-center" style="padding:30px;color:var(--text-muted)">لا يوجد حضور اليوم بعد</td></tr>';
+    return;
+  }
+  tbody.innerHTML = att.map(a => {
+    const s = students.find(x => x.id === a.studentId);
+    const c = courses.find(x => x.id === a.courseId);
+    return `<tr>
+      <td><span style="font-weight:600">${s?.name || '---'}</span></td>
+      <td>${c?.name || '---'}</td>
+      <td style="direction:ltr;text-align:right">${a.time}</td>
+    </tr>`;
+  }).join('');
+}
+
+function showSuccessModal(student, course) {
+  document.getElementById('scanSuccessContent').innerHTML = `
+    <div class="success-icon"><i class="fas fa-check"></i></div>
+    <h4 style="font-weight:800;margin-bottom:8px">${student.name}</h4>
+    <div class="student-id-badge mb-3">${student.studentCode}</div>
+    <div style="font-size:14px;color:var(--text-muted)">تم تسجيل الحضور في</div>
+    <div style="font-size:16px;font-weight:700;color:var(--primary);margin-top:6px">${course?.name}</div>
+    <div style="font-size:13px;color:var(--success);margin-top:8px"><i class="fas fa-clock me-1"></i>${formatTime(new Date())}</div>`;
+  new bootstrap.Modal(document.getElementById('scanSuccessModal')).show();
+  setTimeout(() => {
+    const m = bootstrap.Modal.getInstance(document.getElementById('scanSuccessModal'));
+    if (m) m.hide();
+  }, 3500);
+}
+
+function playSuccessSound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.frequency.setValueAtTime(1100, ctx.currentTime + 0.1);
+    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.4);
+  } catch(e) {}
+}
+
+// ============================================================
+// ATTENDANCE LOG
+// ============================================================
+async function populateCourseSelectFilter() {
+  const courses = await db.courses.toArray();
+  const sel = document.getElementById('filterCourse');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">كل الدورات</option>' + courses.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+}
+
+async function renderAttendance() {
+  const q = document.getElementById('searchAttendance')?.value?.toLowerCase() || '';
+  const dateFilter = document.getElementById('filterDate')?.value || '';
+  const courseFilter = document.getElementById('filterCourse')?.value || '';
+
+  let att = await db.attendance.toArray();
+  const students = await db.students.toArray();
+  const courses = await db.courses.toArray();
+
+  // Merge data
+  let rows = att.map(a => ({
+    ...a,
+    student: students.find(s => s.id === a.studentId),
+    course: courses.find(c => c.id === a.courseId)
+  }));
+
+  if (q) rows = rows.filter(r => r.student?.name.toLowerCase().includes(q) || r.student?.phone.includes(q));
+  if (dateFilter) rows = rows.filter(r => r.date === dateFilter);
+  if (courseFilter) rows = rows.filter(r => r.courseId === parseInt(courseFilter));
+
+  rows.sort((a,b) => b.id - a.id);
+
+  const total = rows.length;
+  const pages = Math.ceil(total / ITEMS_PER_PAGE);
+  if (attendancePage > pages) attendancePage = 1;
+  const paginated = rows.slice((attendancePage - 1) * ITEMS_PER_PAGE, attendancePage * ITEMS_PER_PAGE);
+  const today = todayISO();
+
+  const tbody = document.getElementById('attendanceTable');
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center" style="padding:40px;color:var(--text-muted)">لا توجد سجلات مطابقة</td></tr>';
+    document.getElementById('attendancePagination').innerHTML = '';
+    return;
+  }
+
+  tbody.innerHTML = paginated.map((r, i) => `
+    <tr class="${r.date === today ? 'attendance-row-today' : ''}">
+      <td style="color:var(--text-muted)">${(attendancePage-1)*ITEMS_PER_PAGE + i + 1}</td>
+      <td><span style="font-weight:600">${r.student?.name || '---'}</span></td>
+      <td style="direction:ltr;color:var(--text-muted)">${r.student?.phone || '---'}</td>
+      <td>${r.course?.name ? `<span class="badge-custom badge-primary">${r.course.name}</span>` : '---'}</td>
+      <td>${r.date}</td>
+      <td style="direction:ltr">${r.time}</td>
+      <td>
+        <button class="btn btn-danger btn-sm btn-icon" onclick="deleteAttendance(${r.id})">
+          <i class="fas fa-trash"></i>
+        </button>
+      </td>
+    </tr>`).join('');
+
+  // Pagination
+  const pag = document.getElementById('attendancePagination');
+  if (pages <= 1) { pag.innerHTML = ''; return; }
+  let pagHTML = '';
+  for (let p = 1; p <= pages; p++) {
+    pagHTML += `<button class="btn ${p === attendancePage ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="attendancePage=${p};renderAttendance()">${p}</button>`;
+  }
+  pag.innerHTML = `<small style="color:var(--text-muted);margin-left:12px">إجمالي: ${total} سجل</small>` + pagHTML;
+}
+
+function clearFilters() {
+  document.getElementById('searchAttendance').value = '';
+  document.getElementById('filterDate').value = '';
+  document.getElementById('filterCourse').value = '';
+  attendancePage = 1;
+  renderAttendance();
+}
+
+async function deleteAttendance(id) {
+  showConfirm('حذف السجل', 'هل أنت متأكد من حذف هذا السجل؟', async () => {
+    await db.attendance.delete(id);
+    showToast('تم حذف السجل', 'success');
+    renderAttendance();
+  });
+}
+
+// ============================================================
+// REPORTS
+// ============================================================
+async function showReport(type) {
+  currentReportType = type;
+  ['daily','monthly','course','student'].forEach(t => {
+    const btn = document.getElementById('rBtn-' + t);
+    if (btn) btn.className = `btn btn-sm ${t === type ? 'btn-primary' : 'btn-ghost'}`;
+  });
+
+  const att = await db.attendance.toArray();
+  const students = await db.students.toArray();
+  const courses = await db.courses.toArray();
+  const container = document.getElementById('reportContent');
+
+  if (type === 'daily') {
+    const today = todayISO();
+    const todayAtt = att.filter(a => a.date === today).map(a => ({
+      ...a, student: students.find(s => s.id === a.studentId), course: courses.find(c => c.id === a.courseId)
+    }));
+    container.innerHTML = `
+      <div class="card mb-3">
+        <div class="card-header-custom">
+          <div class="card-title"><i class="fas fa-calendar-day"></i> تقرير حضور اليوم - ${formatDateShort(new Date())}</div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-ghost btn-sm" onclick="printReport()"><i class="fas fa-print me-1"></i>طباعة</button>
+            <button class="btn btn-ghost btn-sm" onclick="exportReportPDF('daily')"><i class="fas fa-file-pdf me-1"></i>PDF</button>
+            <button class="btn btn-ghost btn-sm" onclick="exportReportExcel('daily')"><i class="fas fa-file-excel me-1"></i>Excel</button>
+          </div>
+        </div>
+        <div class="card-body-custom">
+          <div class="row g-3 mb-4">
+            <div class="col-4 text-center"><div style="font-size:28px;font-weight:800;color:var(--primary)">${todayAtt.length}</div><div style="font-size:12px;color:var(--text-muted)">إجمالي الحضور</div></div>
+            <div class="col-4 text-center"><div style="font-size:28px;font-weight:800;color:var(--success)">${new Set(todayAtt.map(a=>a.studentId)).size}</div><div style="font-size:12px;color:var(--text-muted)">طلاب مختلفون</div></div>
+            <div class="col-4 text-center"><div style="font-size:28px;font-weight:800;color:var(--warning)">${new Set(todayAtt.map(a=>a.courseId)).size}</div><div style="font-size:12px;color:var(--text-muted)">دورات</div></div>
+          </div>
+          <div class="table-wrapper" id="reportTable">
+            <table class="table"><thead><tr><th>#</th><th>الطالب</th><th>الدورة</th><th>الوقت</th></tr></thead>
+            <tbody>${todayAtt.map((r,i) => `<tr><td>${i+1}</td><td>${r.student?.name||'---'}</td><td>${r.course?.name||'---'}</td><td style="direction:ltr">${r.time}</td></tr>`).join('') || '<tr><td colspan="4" class="text-center" style="padding:30px;color:var(--text-muted)">لا يوجد حضور اليوم</td></tr>'}
+            </tbody></table>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  if (type === 'monthly') {
+    const now = new Date();
+    const y = now.getFullYear(), m = String(now.getMonth()+1).padStart(2,'0');
+    const prefix = `${y}-${m}`;
+    const monthAtt = att.filter(a => a.date.startsWith(prefix));
+    const byDay = {};
+    monthAtt.forEach(a => { byDay[a.date] = (byDay[a.date] || 0) + 1; });
+    const days = Object.keys(byDay).sort();
+
+    container.innerHTML = `
+      <div class="card mb-3">
+        <div class="card-header-custom">
+          <div class="card-title"><i class="fas fa-calendar-alt"></i> تقرير الشهر الحالي - ${now.toLocaleDateString('ar-EG',{month:'long',year:'numeric'})}</div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-ghost btn-sm" onclick="printReport()"><i class="fas fa-print me-1"></i>طباعة</button>
+            <button class="btn btn-ghost btn-sm" onclick="exportReportExcel('monthly')"><i class="fas fa-file-excel me-1"></i>Excel</button>
+          </div>
+        </div>
+        <div class="card-body-custom">
+          <div class="row g-3 mb-4">
+            <div class="col-3 text-center"><div style="font-size:24px;font-weight:800;color:var(--primary)">${monthAtt.length}</div><div style="font-size:12px;color:var(--text-muted)">إجمالي</div></div>
+            <div class="col-3 text-center"><div style="font-size:24px;font-weight:800;color:var(--success)">${new Set(monthAtt.map(a=>a.studentId)).size}</div><div style="font-size:12px;color:var(--text-muted)">طلاب</div></div>
+            <div class="col-3 text-center"><div style="font-size:24px;font-weight:800;color:var(--warning)">${days.length}</div><div style="font-size:12px;color:var(--text-muted)">أيام</div></div>
+            <div class="col-3 text-center"><div style="font-size:24px;font-weight:800;color:var(--info)">${days.length ? Math.round(monthAtt.length/days.length) : 0}</div><div style="font-size:12px;color:var(--text-muted)">متوسط/يوم</div></div>
+          </div>
+          <canvas id="chartMonthly" height="200"></canvas>
+          <div class="table-wrapper mt-3">
+            <table class="table"><thead><tr><th>التاريخ</th><th>عدد الحضور</th><th>نسبة</th></tr></thead>
+            <tbody>${days.map(d => `<tr><td>${d}</td><td>${byDay[d]}</td><td><div class="progress"><div class="progress-bar" style="width:${Math.round((byDay[d]/(Math.max(...Object.values(byDay))))*100)}%"></div></div></td></tr>`).join('') || '<tr><td colspan="3" class="text-center" style="padding:20px;color:var(--text-muted)">لا توجد بيانات</td></tr>'}
+            </tbody></table>
+          </div>
+        </div>
+      </div>`;
+
+    if (days.length) {
+      const ctx = document.getElementById('chartMonthly').getContext('2d');
+      new Chart(ctx, {
+        type: 'bar',
+        data: { labels: days.map(d => d.slice(8)), datasets:[{ label: 'الحضور', data: days.map(d => byDay[d]), backgroundColor: 'rgba(108,99,255,0.6)', borderColor: '#6C63FF', borderWidth: 2, borderRadius: 6 }] },
+        options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#9090B0' }, grid: { color: 'rgba(255,255,255,0.05)' } }, y: { ticks: { color: '#9090B0', stepSize: 1 }, beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' } } } }
+      });
+    }
+  }
+
+  if (type === 'course') {
+    container.innerHTML = `
+      <div class="card mb-3">
+        <div class="card-header-custom">
+          <div class="card-title"><i class="fas fa-book-open"></i> تقرير الدورات</div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-ghost btn-sm" onclick="printReport()"><i class="fas fa-print me-1"></i>طباعة</button>
+            <button class="btn btn-ghost btn-sm" onclick="exportReportExcel('course')"><i class="fas fa-file-excel me-1"></i>Excel</button>
+          </div>
+        </div>
+        <div class="card-body-custom">
+          <div class="table-wrapper">
+            <table class="table"><thead><tr><th>#</th><th>الدورة</th><th>المدرب</th><th>الطلاب</th><th>إجمالي الحضور</th><th>اليوم</th></tr></thead>
+            <tbody>${courses.map((c,i) => {
+              const cStudents = students.filter(s => s.courses?.includes(c.id));
+              const cAtt = att.filter(a => a.courseId === c.id);
+              const cToday = cAtt.filter(a => a.date === todayISO());
+              return `<tr><td>${i+1}</td><td><strong>${c.name}</strong></td><td>${c.trainer||'---'}</td><td><span class="badge-custom badge-primary">${cStudents.length}</span></td><td><span class="badge-custom badge-success">${cAtt.length}</span></td><td><span class="badge-custom badge-warning">${cToday.length}</span></td></tr>`;
+            }).join('') || '<tr><td colspan="6" class="text-center" style="padding:20px;color:var(--text-muted)">لا توجد دورات</td></tr>'}
+            </tbody></table>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  if (type === 'student') {
+    container.innerHTML = `
+      <div class="card mb-3">
+        <div class="card-header-custom">
+          <div class="card-title"><i class="fas fa-users"></i> تقرير الطلاب</div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-ghost btn-sm" onclick="printReport()"><i class="fas fa-print me-1"></i>طباعة</button>
+            <button class="btn btn-ghost btn-sm" onclick="exportReportExcel('student')"><i class="fas fa-file-excel me-1"></i>Excel</button>
+          </div>
+        </div>
+        <div class="card-body-custom">
+          <div class="table-wrapper">
+            <table class="table"><thead><tr><th>#</th><th>الطالب</th><th>رقم العضوية</th><th>الهاتف</th><th>الدورات</th><th>إجمالي الحضور</th><th>حضور اليوم</th></tr></thead>
+            <tbody>${students.map((s,i) => {
+              const sAtt = att.filter(a => a.studentId === s.id);
+              const sToday = sAtt.filter(a => a.date === todayISO());
+              const sCourses = courses.filter(c => s.courses?.includes(c.id));
+              return `<tr><td>${i+1}</td><td><strong>${s.name}</strong></td><td class="student-id-badge" style="display:table-cell">${s.studentCode}</td><td style="direction:ltr">${s.phone}</td><td>${sCourses.length}</td><td><span class="badge-custom badge-success">${sAtt.length}</span></td><td><span class="badge-custom badge-warning">${sToday.length}</span></td></tr>`;
+            }).join('') || '<tr><td colspan="7" class="text-center" style="padding:20px;color:var(--text-muted)">لا يوجد طلاب</td></tr>'}
+            </tbody></table>
+          </div>
+        </div>
+      </div>`;
+  }
+}
+
+function printReport() {
+  window.print();
+}
+
+async function exportReportPDF(type) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.setFont('helvetica');
+  doc.text('Geno Attendance - Report', 10, 10);
+  doc.text(new Date().toLocaleDateString(), 10, 20);
+  doc.save(`geno-report-${type}-${todayISO()}.pdf`);
+  showToast('تم تصدير PDF', 'success');
+}
+
+async function exportReportExcel(type) {
+  const att = await db.attendance.toArray();
+  const students = await db.students.toArray();
+  const courses = await db.courses.toArray();
+
+  let data = [];
+  if (type === 'daily') {
+    const today = todayISO();
+    data = att.filter(a => a.date === today).map(a => ({
+      'الطالب': students.find(s=>s.id===a.studentId)?.name || '---',
+      'الدورة': courses.find(c=>c.id===a.courseId)?.name || '---',
+      'التاريخ': a.date,
+      'الوقت': a.time
+    }));
+  } else if (type === 'monthly') {
+    const now = new Date();
+    const prefix = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+    data = att.filter(a => a.date.startsWith(prefix)).map(a => ({
+      'الطالب': students.find(s=>s.id===a.studentId)?.name || '---',
+      'الدورة': courses.find(c=>c.id===a.courseId)?.name || '---',
+      'التاريخ': a.date,
+      'الوقت': a.time
+    }));
+  } else if (type === 'course') {
+    data = courses.map(c => ({
+      'اسم الدورة': c.name,
+      'المدرب': c.trainer || '---',
+      'عدد الطلاب': students.filter(s=>s.courses?.includes(c.id)).length,
+      'إجمالي الحضور': att.filter(a=>a.courseId===c.id).length
+    }));
+  } else if (type === 'student') {
+    data = students.map(s => ({
+      'الاسم': s.name,
+      'رقم العضوية': s.studentCode,
+      'الهاتف': s.phone,
+      'إجمالي الحضور': att.filter(a=>a.studentId===s.id).length
+    }));
+  }
+
+  const ws = XLSX.utils.json_to_sheet(data);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'تقرير');
+  XLSX.writeFile(wb, `geno-${type}-${todayISO()}.xlsx`);
+  showToast('تم تصدير Excel', 'success');
+}
+
+async function exportAttendanceExcel() { exportReportExcel('daily'); }
+async function exportAttendancePDF() { exportReportPDF('daily'); }
+
+// ============================================================
+// BACKUP
+// ============================================================
+async function renderBackup() {
+  const s = await db.students.count();
+  const c = await db.courses.count();
+  const a = await db.attendance.count();
+  document.getElementById('dbStats').innerHTML = `
+    <div class="row g-2">
+      <div class="col-4 text-center"><div style="font-size:20px;font-weight:700;color:var(--primary)">${s}</div><div>طالب</div></div>
+      <div class="col-4 text-center"><div style="font-size:20px;font-weight:700;color:var(--success)">${c}</div><div>دورة</div></div>
+      <div class="col-4 text-center"><div style="font-size:20px;font-weight:700;color:var(--warning)">${a}</div><div>سجل حضور</div></div>
+    </div>`;
+}
+
+async function exportJSON() {
+  const [students, courses, attendance] = await Promise.all([
+    db.students.toArray(), db.courses.toArray(), db.attendance.toArray()
+  ]);
+  const data = { version: '1.0', exportedAt: new Date().toISOString(), students, courses, attendance };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `geno-backup-${todayISO()}.json`;
+  a.click(); URL.revokeObjectURL(url);
+  showToast('تم تصدير النسخة الاحتياطية', 'success');
+}
+
+async function exportAllExcel() {
+  const [students, courses, attendance] = await Promise.all([
+    db.students.toArray(), db.courses.toArray(), db.attendance.toArray()
+  ]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(students.map(s => ({
+    'رقم العضوية': s.studentCode, 'الاسم': s.name, 'الهاتف': s.phone,
+    'تاريخ التسجيل': s.createdAt
+  }))), 'الطلاب');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(courses.map(c => ({
+    'اسم الدورة': c.name, 'المدرب': c.trainer, 'البداية': c.startDate, 'النهاية': c.endDate, 'الجلسات': c.sessions
+  }))), 'الدورات');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(attendance.map(a => ({
+    'الطالب ID': a.studentId, 'الدورة ID': a.courseId, 'التاريخ': a.date, 'الوقت': a.time
+  }))), 'الحضور');
+  XLSX.writeFile(wb, `geno-full-export-${todayISO()}.xlsx`);
+  showToast('تم تصدير Excel الكامل', 'success');
+}
+
+async function importJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  showConfirm('استيراد البيانات', 'سيتم استبدال جميع البيانات الحالية. هل أنت متأكد؟', async () => {
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      await db.transaction('rw', db.students, db.courses, db.attendance, async () => {
+        await db.students.clear(); await db.courses.clear(); await db.attendance.clear();
+        if (data.students?.length) await db.students.bulkAdd(data.students);
+        if (data.courses?.length) await db.courses.bulkAdd(data.courses);
+        if (data.attendance?.length) await db.attendance.bulkAdd(data.attendance);
+      });
+      showToast('تم استيراد البيانات بنجاح', 'success');
+      renderBackup();
+    } catch(e) {
+      showToast('خطأ في الملف: ' + e.message, 'danger');
+    }
+    event.target.value = '';
+  });
+}
+
+async function confirmClearAll() {
+  showConfirm('حذف جميع البيانات', '⚠️ تحذير: سيتم حذف جميع الطلاب والدورات وسجلات الحضور نهائياً. لا يمكن التراجع!', async () => {
+    await db.students.clear(); await db.courses.clear(); await db.attendance.clear();
+    showToast('تم حذف جميع البيانات', 'success');
+    renderBackup();
+  });
+}
+
+// ============================================================
+// INITIALIZE WITH DEMO DATA (optional - first run)
+// ============================================================
+async function initDemoData() {
+  const existing = await db.students.count();
+  if (existing > 0) return; // Already has data
+
+  // Demo courses
+  const c1 = await db.courses.add({ name: 'Excel المتقدم', trainer: 'أحمد محمد', startDate: '2025-01-01', endDate: '2025-03-01', sessions: 12, notes: '', createdAt: new Date().toISOString() });
+  const c2 = await db.courses.add({ name: 'Python للمبتدئين', trainer: 'سارة أحمد', startDate: '2025-02-01', endDate: '2025-04-01', sessions: 16, notes: '', createdAt: new Date().toISOString() });
+  const c3 = await db.courses.add({ name: 'إدارة المشاريع PMP', trainer: 'محمد علي', startDate: '2025-01-15', endDate: '2025-05-15', sessions: 20, notes: '', createdAt: new Date().toISOString() });
+
+  // Demo students
+  const names = ['أحمد محمد حسن', 'فاطمة علي محمود', 'محمد عبدالله ناصر', 'نورا سعد الدين', 'خالد إبراهيم سالم'];
+  const phones = ['01012345678', '01123456789', '01234567890', '01098765432', '01187654321'];
+  for (let i = 0; i < 5; i++) {
+    const code = 'GENO-' + (1001 + i);
+    await db.students.add({
+      studentCode: code, name: names[i], phone: phones[i],
+      courses: [c1, c2, c3].slice(0, (i % 3) + 1).map(c => c),
+      createdAt: new Date().toISOString()
+    });
+  }
+  // Fix: re-assign correct IDs
+  await db.students.clear();
+  for (let i = 0; i < 5; i++) {
+    const code = 'GENO-' + (1001 + i);
+    const courseIds = [];
+    if (i % 3 === 0) courseIds.push(c1);
+    else if (i % 3 === 1) { courseIds.push(c1); courseIds.push(c2); }
+    else { courseIds.push(c1); courseIds.push(c2); courseIds.push(c3); }
+    await db.students.add({
+      studentCode: code, name: names[i], phone: phones[i],
+      courses: courseIds,
+      createdAt: new Date().toISOString()
+    });
+  }
+}
+
+// Start
+initDemoData().then(() => {});
+</script>
+</body>
+</html>

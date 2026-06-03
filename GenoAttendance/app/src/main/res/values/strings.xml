@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Geno Attendance</string>
+    <string name="camera_permission_rationale">التطبيق يحتاج إلى صلاحية الكاميرا لمسح رموز QR</string>
+</resources>
